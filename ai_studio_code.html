@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>AR Food | Standalone TEST</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css"/>
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: { sans:['"Plus Jakarta Sans"', 'sans-serif'] },
+                    colors: { brand: { 50: '#f0fdf4', 100: '#dcfce7', 500: '#10b981', 600: '#059669', 900: '#064e3b' } }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        * { -webkit-tap-highlight-color: transparent; outline: none; transition: background-color 0.3s, border-color 0.3s; }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        body { background-color: #f8fafc; color: #1e293b; overflow-x: hidden; }
+        body.dark { background-color: #0f172a; color: #f1f5f9; }
+        
+        .app-container { max-width: 480px; margin: 0 auto; min-height: 100vh; position: relative; background: #fff; border-left: 1px solid #f1f5f9; border-right: 1px solid #f1f5f9; }
+        .dark .app-container { background: #1e293b; border-color: #334155; }
+        
+        .test-banner { background: #ef4444; color: white; text-align: center; font-size: 10px; font-weight: 900; padding: 4px; letter-spacing: 1px; }
+
+        .view-transition { animation: slideUp 0.4s ease-out; }
+        @keyframes slideUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+
+        .food-card { border: 1px solid #f1f5f9; transition: all 0.2s ease; cursor: pointer; }
+        .dark .food-card { border-color: #334155; background: #1e293b; }
+        .food-card:active { transform: scale(0.96); }
+        
+        .cat-pill.active { background: #10b981 !important; color: white !important; box-shadow: 0 10px 20px -5px rgba(16, 185, 129, 0.4); }
+        .nav-float { background: rgba(255, 255, 255, 0.95); backdrop-filter: blur(20px); border-top: 1px solid #f1f5f9; }
+        .dark .nav-float { background: rgba(15, 23, 42, 0.95); border-color: #334155; }
+
+        #product-modal .modal-inner { transform: translateY(100%); transition: transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
+        #product-modal.active .modal-inner { transform: translateY(0); }
+    </style>
+</head>
+<body class="font-sans">
+
+    <div class="test-banner no-print">OFFLINE TEST MODE - NO LOGIN REQUIRED</div>
+    <div id="toast-container" class="fixed top-6 left-1/2 -translate-x-1/2 z-[3000] w-full max-w-[400px] px-6 pointer-events-none space-y-3"></div>
+
+    <div class="app-container">
+        
+        <!-- MAIN APP -->
+        <div id="main-screen" class="min-h-screen flex flex-col pb-32">
+            
+            <header class="px-6 pt-10 pb-4 sticky top-0 bg-white/80 dark:bg-slate-900/80 backdrop-blur-md z-50">
+                <div class="flex justify-between items-center mb-6">
+                    <div class="flex items-center gap-4" onclick="window.switchView('profile')">
+                        <div class="w-12 h-12 bg-slate-900 dark:bg-brand-500 text-white rounded-2xl flex items-center justify-center font-black text-xl border-2 border-white shadow-md">T</div>
+                        <div>
+                            <p class="text-[9px] font-black text-slate-400 uppercase tracking-widest leading-none mb-1">Test Preview</p>
+                            <h2 class="font-extrabold text-lg tracking-tight leading-none dark:text-white">Tester User</h2>
+                        </div>
+                    </div>
+                    <a href="mailto:tanveerrr72@gmail.com" class="w-10 h-10 bg-slate-50 dark:bg-slate-800 rounded-full flex items-center justify-center text-slate-400"><i class="fa-solid fa-envelope"></i></a>
+                </div>
+                <div class="bg-slate-50 dark:bg-slate-800 border border-slate-100 dark:border-slate-700 px-6 py-4 rounded-[2rem] flex items-center gap-3">
+                    <i class="fa-solid fa-search text-slate-300"></i>
+                    <input type="text" id="search-input" placeholder="Search test menu..." class="bg-transparent border-none outline-none font-bold text-sm flex-1 dark:text-white">
+                </div>
+            </header>
+
+            <main id="viewport" class="flex-1">
+                
+                <!-- VIEW: HOME -->
+                <div id="view-home" class="view-transition px-6 space-y-8">
+                    <!-- TEST BANNERS -->
+                    <div class="flex gap-4 overflow-x-auto no-scrollbar snap-x snap-mandatory h-44 rounded-[2.5rem]">
+                        <div class="min-w-full h-full bg-brand-600 relative overflow-hidden snap-center flex flex-col justify-center px-12 text-white">
+                            <h3 class="relative z-10 text-3xl font-black italic">TEST 50% OFF</h3>
+                            <p class="text-[10px] font-bold opacity-70">Use Code: TEST50</p>
+                        </div>
+                    </div>
+
+                    <div class="flex gap-3 overflow-x-auto no-scrollbar py-2">
+                        <button class="cat-pill active px-8 py-4 rounded-full font-black text-[10px] uppercase bg-white dark:bg-slate-800 border" onclick="window.filterCat(this, 'All')">All</button>
+                        <button class="cat-pill px-8 py-4 rounded-full font-black text-[10px] uppercase bg-white dark:bg-slate-800 border" onclick="window.filterCat(this, 'Pizza')">Pizza</button>
+                        <button class="cat-pill px-8 py-4 rounded-full font-black text-[10px] uppercase bg-white dark:bg-slate-800 border" onclick="window.filterCat(this, 'Burger')">Burger</button>
+                    </div>
+                    <div id="product-grid" class="grid grid-cols-2 gap-5 pb-10"></div>
+                </div>
+
+                <!-- VIEW: CART -->
+                <div id="view-cart" class="view-transition hidden px-6 space-y-6 pb-20">
+                    <h2 class="text-4xl font-black tracking-tighter dark:text-white">Test Bag</h2>
+                    <div id="cart-list" class="space-y-4"></div>
+                    <div id="cart-empty" class="hidden text-center py-20 opacity-30 dark:text-white"><i class="fa-solid fa-shopping-basket text-6xl mb-4"></i><p class="font-black text-xs">BAG IS EMPTY</p></div>
+                    <div id="cart-summary" class="hidden space-y-6">
+                        <div class="bg-white dark:bg-slate-800 p-5 rounded-3xl border flex gap-3">
+                            <input type="text" id="coupon-input" placeholder="CODE: TEST50" class="flex-1 bg-transparent px-3 font-black text-xs uppercase dark:text-white">
+                            <button onclick="window.applyCoupon()" class="bg-brand-500 text-white px-8 py-4 rounded-2xl font-black text-[10px]">Apply</button>
+                        </div>
+                        <div class="bg-slate-900 text-white p-10 rounded-[3.5rem] shadow-2xl space-y-5">
+                            <div class="flex justify-between items-center"><span class="font-black text-xl">Total</span><span id="cart-total" class="text-4xl font-black text-brand-500">₹0</span></div>
+                            <button onclick="window.switchView('checkout')" class="w-full py-6 bg-brand-500 text-white font-black rounded-3xl uppercase text-xs tracking-widest">Test Checkout</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- VIEW: CHECKOUT -->
+                <div id="view-checkout" class="view-transition hidden px-6 space-y-6 pb-20">
+                    <h2 class="text-3xl font-black tracking-tight dark:text-white">Address Sections</h2>
+                    <div class="bg-white dark:bg-slate-800 p-8 rounded-[3rem] border dark:border-slate-700 space-y-5 shadow-xl">
+                        <input type="text" id="chk-name" placeholder="Full Name" class="w-full px-6 py-4 rounded-2xl bg-slate-50 dark:bg-slate-900 font-bold text-sm dark:text-white border-none ring-1 ring-slate-100">
+                        <div class="grid grid-cols-2 gap-4">
+                            <input type="text" id="chk-house" placeholder="House No" class="px-6 py-4 rounded-2xl bg-slate-50 dark:bg-slate-900 font-bold text-sm dark:text-white border-none ring-1 ring-slate-100">
+                            <input type="text" id="chk-street" placeholder="Street" class="px-6 py-4 rounded-2xl bg-slate-50 dark:bg-slate-900 font-bold text-sm dark:text-white border-none ring-1 ring-slate-100">
+                        </div>
+                        <input type="text" id="chk-city" placeholder="City" class="w-full px-6 py-4 rounded-2xl bg-slate-50 dark:bg-slate-900 font-bold text-sm dark:text-white border-none ring-1 ring-slate-100">
+                        <input type="text" id="chk-pin" placeholder="Pincode" class="w-full px-6 py-4 rounded-2xl bg-slate-50 dark:bg-slate-900 font-bold text-sm dark:text-white border-none ring-1 ring-slate-100">
+                    </div>
+                    <button onclick="window.placeOrder()" class="w-full py-6 bg-brand-500 text-white font-black rounded-[2.5rem] shadow-2xl uppercase text-xs active:scale-95">Complete Test Order</button>
+                </div>
+
+                <!-- VIEW: HISTORY -->
+                <div id="view-orders" class="view-transition hidden px-6 space-y-6 pb-20">
+                    <h2 class="text-4xl font-black tracking-tighter dark:text-white">Test Logs</h2>
+                    <div id="history-list" class="space-y-4"></div>
+                </div>
+
+                <!-- VIEW: PROFILE -->
+                <div id="view-profile" class="view-transition hidden px-6 py-10 space-y-10 text-center pb-20">
+                    <div class="w-32 h-32 bg-brand-500 text-white rounded-[3rem] flex items-center justify-center text-4xl font-black mx-auto shadow-2xl border-4 border-white">T</div>
+                    <div class="space-y-4">
+                        <h3 class="text-3xl font-black dark:text-white">Tester User</h3>
+                        <a href="mailto:tanveerrr72@gmail.com" class="inline-block px-6 py-3 bg-slate-100 dark:bg-slate-800 rounded-full text-xs font-black uppercase text-brand-600">Help: tanveerrr72@gmail.com</a>
+                    </div>
+                    <div class="bg-white dark:bg-slate-800 p-8 rounded-[3rem] border dark:border-slate-700 space-y-6 text-left shadow-xl">
+                        <p class="text-[10px] font-black uppercase text-slate-400">Sectioned Test Address</p>
+                        <div class="space-y-3">
+                            <input type="text" id="prof-house" placeholder="House No" class="w-full px-4 py-4 rounded-xl bg-slate-50 dark:bg-slate-900 border-none font-bold text-sm dark:text-white">
+                            <input type="text" id="prof-street" placeholder="Street" class="w-full px-4 py-4 rounded-xl bg-slate-50 dark:bg-slate-900 border-none font-bold text-sm dark:text-white">
+                            <input type="text" id="prof-city" placeholder="City" class="w-full px-4 py-4 rounded-xl bg-slate-50 dark:bg-slate-900 border-none font-bold text-sm dark:text-white">
+                        </div>
+                        <button onclick="window.saveProfile()" class="w-full py-5 bg-brand-500 text-white font-black rounded-3xl text-[10px] uppercase">Update Test Data</button>
+                    </div>
+                </div>
+
+                <div id="view-success" class="view-transition hidden p-8 text-center flex flex-col justify-center min-h-[70vh]">
+                    <div class="w-24 h-24 bg-brand-500 text-white rounded-full flex items-center justify-center text-4xl mx-auto shadow-2xl animate__animated animate__bounceIn"><i class="fa-solid fa-check"></i></div>
+                    <h2 class="text-3xl font-black mt-8 dark:text-white">Test Order Placed!</h2>
+                    <button onclick="window.switchView('orders')" class="w-full py-6 bg-slate-900 text-white font-black rounded-3xl mt-10 uppercase text-[10px]">View History</button>
+                </div>
+            </main>
+
+            <!-- NAVIGATION -->
+            <div class="fixed bottom-0 left-0 right-0 h-24 nav-float flex items-center justify-around px-4 z-[100]">
+                <button onclick="window.switchView('home')" class="nav-btn active flex flex-col items-center justify-center gap-1 w-12 text-slate-400" data-target="home"><i class="fa-solid fa-house-user text-xl"></i></button>
+                <button onclick="window.switchView('orders')" class="nav-btn flex flex-col items-center justify-center gap-1 w-12 text-slate-400" data-target="orders"><i class="fa-solid fa-receipt text-xl"></i></button>
+                <button onclick="window.switchView('cart')" class="nav-btn flex items-center justify-center w-16 h-16 bg-slate-900 dark:bg-brand-500 text-white rounded-full -mt-12 shadow-2xl relative border-[6px] border-white dark:border-slate-900" data-target="cart">
+                    <i class="fa-solid fa-shopping-bag text-2xl"></i>
+                    <span id="cart-badge" class="hidden absolute -top-1 -right-1 bg-red-500 text-white text-[9px] font-black w-6 h-6 rounded-full flex items-center justify-center border-2 border-white">0</span>
+                </button>
+                <button onclick="window.switchView('wishlist')" class="nav-btn flex flex-col items-center justify-center gap-1 w-12 text-slate-400" data-target="wishlist"><i class="fa-solid fa-heart text-xl"></i></button>
+                <button onclick="window.switchView('profile')" class="nav-btn flex flex-col items-center justify-center gap-1 w-12 text-slate-400" data-target="profile"><i class="fa-solid fa-user-gear text-xl"></i></button>
+            </div>
+        </div>
+
+        <!-- MODAL: PRODUCT -->
+        <div id="product-modal" class="hidden fixed inset-0 z-[1000] bg-slate-900/60 backdrop-blur-md flex items-end justify-center max-w-[480px] mx-auto">
+            <div class="modal-inner bg-white dark:bg-slate-800 w-full rounded-t-[4rem] h-[85vh] p-8 flex flex-col relative">
+                <div class="w-16 h-1 bg-slate-100 dark:bg-slate-700 rounded-full mx-auto mb-8"></div>
+                <div class="flex-1 overflow-y-auto no-scrollbar space-y-8 pb-24">
+                    <img id="modal-img" src="" class="w-full h-64 object-cover rounded-[3rem] shadow-2xl bg-slate-100">
+                    <div class="flex justify-between items-start">
+                        <h2 id="modal-title" class="text-3xl font-black dark:text-white">Item</h2>
+                        <span id="modal-price" class="text-2xl font-black text-brand-600">₹0</span>
+                    </div>
+                    <p id="modal-desc" class="text-slate-500 dark:text-slate-400 font-medium text-sm">Delicious test item description.</p>
+                </div>
+                <div class="pt-4 flex gap-4 absolute bottom-8 left-8 right-8">
+                    <button onclick="window.closeModal()" class="w-16 h-16 rounded-3xl bg-slate-100 dark:bg-slate-700 text-slate-400 flex items-center justify-center text-xl"><i class="fa-solid fa-times"></i></button>
+                    <button id="add-to-cart-btn" class="flex-1 h-16 bg-slate-900 dark:bg-brand-500 text-white font-black rounded-3xl uppercase text-[11px]">Add to Bag</button>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // SAMPLE TEST DATA
+        const products = [
+            { id: 1, title: 'Test Pizza A', price: 299, category: 'Pizza', imageUrl: 'https://images.unsplash.com/photo-1513104890138-7c749659a591?auto=format&fit=crop&w=400' },
+            { id: 2, title: 'Test Pizza B', price: 399, category: 'Pizza', imageUrl: 'https://images.unsplash.com/photo-1574071318508-1cdbcd80ad51?auto=format&fit=crop&w=400' },
+            { id: 3, title: 'Test Burger X', price: 149, category: 'Burger', imageUrl: 'https://images.unsplash.com/photo-1568901346375-23c9450c58cd?auto=format&fit=crop&w=400' },
+            { id: 4, title: 'Test Burger Y', price: 199, category: 'Burger', imageUrl: 'https://images.unsplash.com/photo-1550547660-d9450f859349?auto=format&fit=crop&w=400' }
+        ];
+
+        let cart = JSON.parse(localStorage.getItem('test_cart')) || [];
+        let wishlist = JSON.parse(localStorage.getItem('test_wish')) || [];
+        let orders = JSON.parse(localStorage.getItem('test_orders')) || [];
+        let activeCat = 'All';
+        let currentProduct = null;
+        let discount = 0;
+        let usedCoupons = JSON.parse(localStorage.getItem('test_used_coupons')) || [];
+
+        const toast = (msg, type='success') => {
+            const t = document.createElement('div');
+            t.className = `p-5 rounded-3xl shadow-2xl flex items-center gap-4 border animate__animated animate__fadeInUp ${type === 'success' ? 'bg-slate-900 text-white' : 'bg-red-600 text-white'}`;
+            t.innerHTML = `<span class="text-[11px] font-black uppercase tracking-widest">${msg}</span>`;
+            document.getElementById('toast-container').appendChild(t);
+            setTimeout(() => { t.classList.add('animate__fadeOutDown'); setTimeout(() => t.remove(), 500); }, 3000);
+        };
+
+        window.switchView = (id) => {
+            const views = ['home', 'cart', 'checkout', 'orders', 'profile', 'success', 'wishlist'];
+            views.forEach(v => document.getElementById(`view-${v}`).classList.add('hidden'));
+            document.getElementById(`view-${id}`).classList.remove('hidden');
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                const active = btn.dataset.target === (id === 'success' || id === 'checkout' ? 'cart' : id);
+                btn.classList.toggle('text-brand-500', active);
+                btn.classList.toggle('text-slate-400', !active);
+            });
+            if(id === 'orders') renderHistory();
+            if(id === 'wishlist') renderWishlist();
+        };
+
+        window.filterCat = (btn, cat) => {
+            document.querySelectorAll('.cat-pill').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            activeCat = cat;
+            renderProducts();
+        };
+
+        const renderProducts = () => {
+            const grid = document.getElementById('product-grid');
+            let filtered = activeCat === 'All' ? products : products.filter(p => p.category === activeCat);
+            grid.innerHTML = filtered.map(p => `
+                <div class="food-card bg-white dark:bg-slate-800 p-4 rounded-[2.5rem] relative">
+                    <button onclick="window.toggleWish(${p.id}, event)" class="absolute top-6 right-6 z-10 w-8 h-8 rounded-full bg-white shadow-md flex items-center justify-center">
+                        <i class="fa-${wishlist.find(w=>w.id===p.id)?'solid text-red-500':'regular text-slate-300'} fa-heart"></i>
+                    </button>
+                    <div onclick="window.showProduct(${p.id})">
+                        <img src="${p.imageUrl}" class="w-full h-40 object-cover rounded-[2rem]">
+                        <div class="mt-4 px-2">
+                            <h4 class="text-[13px] font-black truncate dark:text-white">${p.title}</h4>
+                            <p class="text-sm font-black text-brand-600 mt-2">₹${p.price}</p>
+                        </div>
+                    </div>
+                </div>`).join('');
+        };
+
+        window.showProduct = (id) => {
+            currentProduct = products.find(x => x.id === id);
+            document.getElementById('modal-img').src = currentProduct.imageUrl;
+            document.getElementById('modal-title').innerText = currentProduct.title;
+            document.getElementById('modal-price').innerText = `₹${currentProduct.price}`;
+            document.getElementById('product-modal').classList.add('active');
+            document.getElementById('product-modal').classList.remove('hidden');
+        };
+
+        window.closeModal = () => {
+            document.getElementById('product-modal').classList.remove('active');
+            setTimeout(() => document.getElementById('product-modal').classList.add('hidden'), 400);
+        };
+
+        const updateCartUI = () => {
+            localStorage.setItem('test_cart', JSON.stringify(cart));
+            const total = cart.reduce((a,b) => a + (b.price * b.qty), 0);
+            document.getElementById('cart-badge').innerText = cart.length;
+            document.getElementById('cart-badge').classList.toggle('hidden', cart.length === 0);
+            document.getElementById('cart-empty').classList.toggle('hidden', cart.length > 0);
+            document.getElementById('cart-summary').classList.toggle('hidden', cart.length === 0);
+            document.getElementById('cart-total').innerText = `₹${Math.max(0, total - discount)}`;
+            document.getElementById('cart-list').innerHTML = cart.map((item, i) => `
+                <div class="bg-white dark:bg-slate-800 p-5 rounded-[2.5rem] flex items-center gap-5 shadow-sm">
+                    <img src="${item.imageUrl}" class="w-14 h-14 rounded-xl object-cover">
+                    <div class="flex-1 text-xs font-black dark:text-white">${item.title}</div>
+                    <div class="flex items-center gap-4 bg-slate-50 dark:bg-slate-900 px-4 py-2 rounded-2xl">
+                        <button onclick="window.changeQty(${i}, -1)"><i class="fa-solid fa-minus text-[10px]"></i></button>
+                        <span class="font-black text-xs dark:text-white">${item.qty}</span>
+                        <button onclick="window.changeQty(${i}, 1)"><i class="fa-solid fa-plus text-[10px]"></i></button>
+                    </div>
+                </div>`).join('');
+        };
+
+        window.changeQty = (i, d) => { cart[i].qty += d; if(cart[i].qty < 1) cart.splice(i, 1); updateCartUI(); };
+
+        document.getElementById('add-to-cart-btn').onclick = () => {
+            const exist = cart.find(x => x.id === currentProduct.id);
+            if(exist) exist.qty++; else cart.push({...currentProduct, qty: 1});
+            updateCartUI(); toast("Added to Bag!"); window.closeModal();
+        };
+
+        window.applyCoupon = () => {
+            const code = document.getElementById('coupon-input').value.toUpperCase();
+            if(code === 'TEST50') {
+                if(usedCoupons.includes('TEST50')) return toast("Already used!", "error");
+                discount = Math.round(cart.reduce((a,b)=>a+(b.price*b.qty),0) * 0.5);
+                updateCartUI(); toast("Test 50% Applied!");
+            } else { toast("Invalid Test Code", "error"); }
+        };
+
+        window.toggleWish = (id, e) => {
+            e.stopPropagation();
+            const idx = wishlist.findIndex(w => w.id === id);
+            if(idx > -1) wishlist.splice(idx, 1); else wishlist.push(products.find(p => p.id === id));
+            localStorage.setItem('test_wish', JSON.stringify(wishlist));
+            renderProducts(); toast(idx > -1 ? "Removed" : "Saved");
+        };
+
+        window.placeOrder = () => {
+            const name = document.getElementById('chk-name').value;
+            if(!name) return toast("Enter Name", "error");
+            
+            if(discount > 0) {
+                usedCoupons.push('TEST50');
+                localStorage.setItem('test_used_coupons', JSON.stringify(usedCoupons));
+            }
+
+            const order = { id: Date.now(), total: cart.reduce((a,b)=>a+(b.price*b.qty),0)-discount, items: cart.length };
+            orders.unshift(order);
+            localStorage.setItem('test_orders', JSON.stringify(orders));
+            
+            cart = []; discount = 0; updateCartUI(); window.switchView('success');
+        };
+
+        const renderHistory = () => {
+            document.getElementById('history-list').innerHTML = orders.map(o => `
+                <div class="bg-white dark:bg-slate-800 p-6 rounded-[2.5rem] flex justify-between shadow-sm">
+                    <div><p class="text-[9px] font-black text-brand-600">ORDER #${o.id.toString().slice(-4)}</p><h4 class="font-black dark:text-white">₹${o.total}</h4></div>
+                    <span class="text-[10px] font-bold text-slate-300">${o.items} Items</span>
+                </div>`).join('');
+        };
+
+        const renderWishlist = () => {
+            document.getElementById('wish-list').innerHTML = wishlist.map(p => `
+                <div class="bg-white dark:bg-slate-800 p-5 rounded-[2.5rem] flex items-center gap-5">
+                    <img src="${p.imageUrl}" class="w-14 h-14 rounded-xl object-cover">
+                    <div class="flex-1 text-xs font-black dark:text-white">${p.title}</div>
+                    <button onclick="window.toggleWish(${p.id}, event)" class="p-3 text-red-500"><i class="fa-solid fa-trash"></i></button>
+                </div>`).join('');
+        };
+
+        window.saveProfile = () => { toast("Test Address Saved Locally!"); };
+
+        // INIT
+        renderProducts();
+        updateCartUI();
+    </script>
+</body>
+</html>
